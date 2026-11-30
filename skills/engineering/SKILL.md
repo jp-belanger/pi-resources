@@ -43,6 +43,9 @@ Understand broadly; change narrowly. Favor readers and callers over implementati
 - Constrain a surface (declarative, data-not-code) when the restriction lets the system analyze, validate, or optimize for callers.
 - Compose small interfaces through explicit contracts, not knowledge of each other's internals.
 - Unify shared concepts, not merely similar-looking code. Preserve meaningful differences.
+- Keep code findable by plain-text search. Write event names, metric names, flags, error codes, and dispatched identifiers as whole literals; never assemble them by formatting or macros.
+- Start error messages with a fixed literal so a log line greps back to its source.
+- Name for the call site: a name imported bare carries its context (`BillingConfig`, `validate_smtp_config`). Avoid catch-all modules (`utils`, `common`) and glob imports.
 
 ## Keep the system small
 
