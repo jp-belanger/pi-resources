@@ -29,5 +29,6 @@ Each skill file defines its scope and instructions.
 | --- | --- |
 | [/commit](prompts/commit.md) | Creates a Git commit for selected changes without pushing. |
 | [/discuss](prompts/discuss.md) | Turns an idea into a plan without implementation. |
+| [/pr](prompts/pr.md) | Opens a GitHub PR with `gh`, using a show-me style visual description. |
 | [/say-again](prompts/say-again.md) | Restates the last response in plain language. |
 | [/simplify](prompts/simplify.md) | Simplifies a diff so it results in net less code. |
