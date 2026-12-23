@@ -20,6 +20,7 @@ Each skill file defines its scope and instructions.
 | Skill | Purpose |
 | --- | --- |
 | [engineering](skills/engineering/SKILL.md) | Guides software design, implementation, and verification. |
+| [gardening](skills/gardening/SKILL.md) | Finds and fixes the highest-leverage design flaw, duplication, or complexity in a codebase. |
 | [show-me](skills/show-me/SKILL.md) | Explains topics with diagrams, code examples, and HTML documents. |
 
 ## Prompt templates
