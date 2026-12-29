@@ -1,11 +1,6 @@
 ---
 name: gardening
-description: >-
-  Use this skill when the user asks to explore a codebase and fix its
-  highest-leverage design flaw, structural duplication, or complexity
-  ("codebase gardening"). It covers parallel discovery, first-principles
-  redesign, removal of dead code and redundant tests, and a two-pass review
-  (adversarial, then code quality).
+description: Shortlist structural fixes, implement the chosen ones.
 disable-model-invocation: true
 ---
 
@@ -13,22 +8,22 @@ disable-model-invocation: true
 
 Reduce complexity and improve clarity. When you finish, the code should read as if its final design had been there from the start.
 
-## 1. Discover broadly, select narrowly
+## 1. Discover broadly
 
 - If the user named an area, stay within it. Otherwise, start with the repository structure, recent history, and architecture or spec docs. These show the active seams and recent refactors.
 - In a large codebase, split the code into 3–4 natural slices, such as core libraries, services or UI, secondary languages, and cross-component contracts. Audit the slices in parallel with read-only subagents. In a small codebase, audit it yourself.
-- Before choosing, read the source and specs of the top 2–3 candidates yourself. Never commit to a plan from summaries alone.
-- Pick **one** structural target. The best target is one where a clean fix removes a whole class of drift, duplication, or weak representation across several components.
+- Look for structural targets: places where a clean fix removes a whole class of drift, duplication, or weak representation across several components.
 - Skip candidates that need product, deployment, or infrastructure decisions nobody asked you to make, such as retiring a live job or changing permissions or schemas on your own.
+- Read the source and specs of every promising candidate yourself. Audit summaries tell you where to look, not what to propose.
 
 ## 2. Design from first principles, not from audit findings
 
-**The most common way gardening fails is retrofitting.** An audit lists symptoms and point fixes. If you implement those fixes as written, you add wrapper types and layers to the existing design instead of simplifying it.
+**The most common way gardening fails is retrofitting.** An audit lists symptoms and point fixes. If you propose or implement those fixes as written, you add wrapper types and layers to the existing design instead of simplifying it.
 
-Before writing code, ask two questions:
+Design each candidate's fix before you shortlist it, and hold the chosen fix to the same standard while you implement it. Ask two questions:
 
 1. **Greenfield test:** *If we had known today's requirements on day one, how would we have designed this?*
-2. **Retrospective test:** *Would someone designing this cleanly from scratch end up with this exact diff?*
+2. **Retrospective test:** *Would someone designing this cleanly from scratch end up with this exact change?*
 
 Watch for these signs of retrofitting:
 
@@ -41,7 +36,17 @@ Watch for these signs of retrofitting:
 - **Mixed idioms in one module.** When you move types into a module, give them and the module's existing types one consistent style for errors, serialization, and naming.
 - **Unreachable defensive branches.** Don't replace a narrow decode of already-validated data with a broader dispatch whose error branch can only fire if a lower layer breaks its own contract.
 
-## 3. Make production code simpler, with no dead code
+## 3. Shortlist and let the user choose
+
+Rank the candidates by leverage and present up to 5, best first, labeled **T1–T5**. Don't pad the list with weak candidates. For each one:
+
+- **What:** the problem and the fix from Section 2, in one or two sentences, then one small sketch of the types and data flow. Use a `diff` of the type definitions or signatures that change, or a short before → after flow, such as `RawConfig → parse → Config → (re-validated in 3 services)` becoming `RawConfig → Config::load → Config`. Show only the types, fields, and steps that change, and name the files they live in.
+- **Payoff:** what it removes or unifies, and roughly where.
+- **Trade-offs:** cost, risk, or blast radius, such as touched components, compatibility concerns, or migration size.
+
+Then stop and wait. Don't write code until the user picks. Implement only what they select. If they pick several, implement, review, and verify them as one change.
+
+## 4. Make production code simpler, with no dead code
 
 Measure the diff honestly. Count **production lines** and **test lines** separately:
 
@@ -49,7 +54,7 @@ Measure the diff honestly. Count **production lines** and **test lines** separat
 - **The diff contains no unused code.** Check every added type, function, constructor, conversion, interface implementation, error variant, dependency, and export. Delete anything that no production code calls. Don't add helpers or conversions on speculation.
 - **Finish the migration.** When you unify a duplicated type, predicate, or data shape, move every in-scope caller to it. Then delete every duplicate module and every dependency entry that is no longer used. Don't leave two ways to do the same thing, and don't leave orphaned files.
 
-## 4. Test at the right behavioral seam, without redundant tests
+## 5. Test at the right behavioral seam, without redundant tests
 
 Compare every new or moved test with the existing suite before keeping it:
 
@@ -59,7 +64,7 @@ Compare every new or moved test with the existing suite before keeping it:
 - **Don't test private helpers.** Test observable behavior through the component's public interface.
 - **Do test behavior that is actually new.** Examples include parity between layers (such as an in-memory predicate and its query-language equivalent), newly enforced config or contract constraints, and newly exposed serialization formats.
 
-## 5. Review in two passes with subagents before finishing
+## 6. Review in two passes with subagents before finishing
 
 Use fresh, read-only subagents with separate mandates. Splitting the review keeps operational risk and code quality from competing for attention.
 
@@ -83,9 +88,9 @@ Look **only** at complexity, readability, and more idiomatic implementations. Le
 
 **Check Pass 2 suggestions against Section 2.** Accept only the ones that make the code simpler. Reject any that bring back abstractions you removed on purpose, such as speculative wrappers, duplicate domain types, or metaprogramming that hides searchable error messages.
 
-## 6. State trade-offs and verify end to end
+## 7. State trade-offs and verify end to end
 
-- **State trade-offs plainly.** Some simplifications have a real cost, such as stricter decoding of stored records or less specific error messages for config syntax. Explain each one briefly so the reviewer can decide.
+- **State trade-offs plainly.** Some simplifications have a real cost, such as stricter decoding of stored records or less specific error messages for config syntax. Explain each one briefly so the reviewer can decide, and call out any that the shortlist didn't predict.
 - **Verify at the real boundary.** Run formatters, strict lints with warnings treated as errors, unit and property tests, and integration tests against real dependencies, such as a real database. Run them after every substantial edit, not just once.
 - **Update specs and docs in the same change** whenever contracted behavior changes.
 - **Leave the work uncommitted for review** unless the user asks you to branch, commit, or open a pull request.
