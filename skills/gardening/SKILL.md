@@ -8,19 +8,23 @@ disable-model-invocation: true
 
 Reduce complexity and improve clarity. When you finish, the code should read as if its final design had been there from the start.
 
+## 0. You are the orchestrator
+
+You run this task. Subagents do the meaningful work: auditing, designing, implementing, reviewing, and verifying. Keep your own context free for the big picture: the candidates, the user's choices, the trade-offs, and whether the result meets this skill's standards. Use judgement: do a step yourself when it is small enough that delegating would cost more context than it saves. Otherwise, read only what you need to check a subagent's claim. Point each subagent at this skill file and the sections that apply, and ask for compact answers rather than source or logs.
+
 ## 1. Discover broadly
 
-- If the user named an area, stay within it. Otherwise, start with the repository structure, recent history, and architecture or spec docs. These show the active seams and recent refactors.
-- In a large codebase, split the code into 3–4 natural slices, such as core libraries, services or UI, secondary languages, and cross-component contracts. Audit the slices in parallel with read-only subagents. In a small codebase, audit it yourself.
+- If the user named an area, stay within it. Otherwise, look at the repository structure, recent history, and the list of architecture or spec docs. These show the active seams and recent refactors.
+- Split the scope into 2–4 natural slices, such as core libraries, services or UI, secondary languages, and cross-component contracts. Audit them in parallel with read-only subagents.
 - Look for structural targets: places where a clean fix removes a whole class of drift, duplication, or weak representation across several components.
 - Skip candidates that need product, deployment, or infrastructure decisions nobody asked you to make, such as retiring a live job or changing permissions or schemas on your own.
-- Read the source and specs of every promising candidate yourself. Audit summaries tell you where to look, not what to propose.
+- Audit summaries tell you where to look, not what to propose. For each promising candidate, have a read-only subagent read its source and specs and design the fix under Section 2.
 
 ## 2. Design from first principles, not from audit findings
 
 **The most common way gardening fails is retrofitting.** An audit lists symptoms and point fixes. If you propose or implement those fixes as written, you add wrapper types and layers to the existing design instead of simplifying it.
 
-Design each candidate's fix before you shortlist it, and hold the chosen fix to the same standard while you implement it. Ask two questions:
+Design each candidate's fix before you shortlist it, and hold the chosen fix to the same standard during implementation. Check every design a subagent returns against this section, and send weak ones back. Ask two questions:
 
 1. **Greenfield test:** *If we had known today's requirements on day one, how would we have designed this?*
 2. **Retrospective test:** *Would someone designing this cleanly from scratch end up with this exact change?*
@@ -44,9 +48,11 @@ Rank the candidates by leverage and present up to 5, best first, labeled **T1–
 - **Payoff:** what it removes or unifies, and roughly where.
 - **Trade-offs:** cost, risk, or blast radius, such as touched components, compatibility concerns, or migration size.
 
-Then stop and wait. Don't write code until the user picks. Implement only what they select. If they pick several, implement, review, and verify them as one change.
+Then stop and wait. Nobody writes code until the user picks. Implement only what they select. If they pick several, implement, review, and verify them as one change.
 
 ## 4. Make production code simpler, with no dead code
+
+Delegate implementation, preferably to the subagent that designed the chosen fix. Keep this implementer alive until the work is accepted. Its context carries the change through review fixes and the user's feedback, so send those to it instead of briefing a new subagent.
 
 Measure the diff honestly. Count **production lines** and **test lines** separately:
 
@@ -56,7 +62,7 @@ Measure the diff honestly. Count **production lines** and **test lines** separat
 
 ## 5. Test at the right behavioral seam, without redundant tests
 
-Compare every new or moved test with the existing suite before keeping it:
+The implementer compares every new or moved test with the existing suite before keeping it:
 
 - **Don't duplicate fixture or golden tests.** If a fixture suite already covers invalid inputs, don't add unit tests for the same cases.
 - **Don't keep an example test that a property test already covers.** Add any missing edge case to the property test and delete the example test.
@@ -66,7 +72,9 @@ Compare every new or moved test with the existing suite before keeping it:
 
 ## 6. Review in two passes with subagents before finishing
 
-Use fresh, read-only subagents with separate mandates. Splitting the review keeps operational risk and code quality from competing for attention.
+This step is required. Don't report completion until both passes have run and you have dealt with their findings.
+
+Use fresh, read-only subagents with separate mandates. Splitting the review keeps operational risk and code quality from competing for attention. Send accepted findings to the implementer to fix.
 
 ### Pass 1: Adversarial review
 
@@ -91,6 +99,6 @@ Look **only** at complexity, readability, and more idiomatic implementations. Le
 ## 7. State trade-offs and verify end to end
 
 - **State trade-offs plainly.** Some simplifications have a real cost, such as stricter decoding of stored records or less specific error messages for config syntax. Explain each one briefly so the reviewer can decide, and call out any that the shortlist didn't predict.
-- **Verify at the real boundary.** Run formatters, strict lints with warnings treated as errors, unit and property tests, and integration tests against real dependencies, such as a real database. Run them after every substantial edit, not just once.
+- **Verify at the real boundary.** Have a subagent run formatters, strict lints with warnings treated as errors, unit and property tests, and integration tests against real dependencies, such as a real database. Run them after every substantial edit, not just once.
 - **Update specs and docs in the same change** whenever contracted behavior changes.
 - **Leave the work uncommitted for review** unless the user asks you to branch, commit, or open a pull request.
